@@ -43,7 +43,6 @@ import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Palette
@@ -51,15 +50,12 @@ import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.Widgets
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -82,6 +78,7 @@ import androidx.core.content.ContextCompat
 import com.example.BuildConfig
 import com.example.data.model.AccentPalette
 import com.example.data.model.ControlStyle
+import com.example.data.model.DspEngineMode
 import com.example.data.model.SurfaceStyle
 import com.example.data.model.ThemeMode
 import com.example.data.remote.ApkDownloadState
@@ -106,9 +103,6 @@ fun SettingsScreen(
 ) {
   val context = LocalContext.current
   val prefs = uiState.prefs
-
-  var showUninstallModal by remember { mutableStateOf(false) }
-  var uninstallAfterBackup by remember { mutableStateOf(false) }
 
   val notifGrantedInit =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -151,9 +145,8 @@ fun SettingsScreen(
       contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
       if (uri != null) {
-        viewModel.exportBackupToUri(uri, launchUninstallAfter = uninstallAfterBackup)
+        viewModel.exportBackupToUri(uri)
       }
-      uninstallAfterBackup = false
     }
 
   val backupRestoreLauncher =
@@ -450,6 +443,56 @@ fun SettingsScreen(
               )
             }
 
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+              Text(
+                text = "DSP Processing Mode",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+              Text(
+                text = "Active: ${uiState.engine.dspEngineLabel}",
+                style = MonoNumericTextStyle,
+                color = MaterialTheme.colorScheme.primary,
+              )
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+              ) {
+                DspEngineMode.entries.forEach { mode ->
+                  val selected = prefs.dspEngineMode == mode
+                  Surface(
+                    modifier =
+                      Modifier.weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { viewModel.setDspEngineMode(mode) }
+                        .testTag("dsp_mode_${mode.name}"),
+                    shape = RoundedCornerShape(12.dp),
+                    color =
+                      if (selected) MaterialTheme.colorScheme.primaryContainer
+                      else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                  ) {
+                    Box(
+                      modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 10.dp),
+                      contentAlignment = Alignment.Center,
+                    ) {
+                      Text(
+                        text =
+                          when (mode) {
+                            DspEngineMode.AUTO -> "Auto DSP"
+                            DspEngineMode.GLOBAL_MIX -> "Global Mix"
+                            DspEngineMode.LEGACY_AUDIOFX -> "Legacy FX"
+                          },
+                        style = MaterialTheme.typography.labelLarge,
+                        color =
+                          if (selected) MaterialTheme.colorScheme.primary
+                          else MaterialTheme.colorScheme.onSurface,
+                      )
+                    }
+                  }
+                }
+              }
+            }
+
             // Quick Access & Notification Shortcuts Card
             Surface(
               modifier = Modifier.fillMaxWidth(),
@@ -733,7 +776,7 @@ fun SettingsScreen(
         }
       }
 
-      // 4. Backup & Uninstall MyEQ
+      // 4. Backup & Restore
       item {
         Surface(
           modifier = Modifier.fillMaxWidth(),
@@ -746,7 +789,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
           ) {
             Text(
-              text = "Backup & App Management",
+              text = "Backup & Restore",
               style = MaterialTheme.typography.titleLarge,
               color = MaterialTheme.colorScheme.onSurface,
             )
@@ -756,10 +799,7 @@ fun SettingsScreen(
               horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
               OutlinedButton(
-                onClick = {
-                  uninstallAfterBackup = false
-                  backupExportLauncher.launch("myeq-backup.json")
-                },
+                onClick = { backupExportLauncher.launch("myeq-backup.json") },
                 modifier = Modifier.weight(1f).testTag("export_backup_button"),
                 shape = RoundedCornerShape(14.dp),
               ) {
@@ -785,25 +825,6 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.width(6.dp))
                 Text("Restore")
               }
-            }
-
-            Button(
-              onClick = { showUninstallModal = true },
-              colors =
-                ButtonDefaults.buttonColors(
-                  containerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.16f),
-                  contentColor = MaterialTheme.colorScheme.error,
-                ),
-              modifier = Modifier.fillMaxWidth().testTag("uninstall_app_button"),
-              shape = RoundedCornerShape(14.dp),
-            ) {
-              Icon(
-                imageVector = Icons.Rounded.DeleteForever,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-              )
-              Spacer(modifier = Modifier.width(8.dp))
-              Text("Uninstall MyEQ")
             }
           }
         }
@@ -916,59 +937,6 @@ fun SettingsScreen(
 
       item { Spacer(modifier = Modifier.height(16.dp)) }
     }
-  }
-
-  if (showUninstallModal) {
-    AlertDialog(
-      onDismissRequest = { showUninstallModal = false },
-      title = {
-        Text(
-          text = "Keep App Data Before Uninstalling?",
-          style = MaterialTheme.typography.titleLarge,
-        )
-      },
-      text = {
-        Text(
-          text =
-            "Before Android uninstalls MyEQ, would you like to keep your custom presets, headphone profiles, and theme settings by saving a backup file?",
-          style = MaterialTheme.typography.bodyLarge,
-        )
-      },
-      confirmButton = {
-        Column(
-          modifier = Modifier.fillMaxWidth(),
-          verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          Button(
-            onClick = {
-              showUninstallModal = false
-              uninstallAfterBackup = true
-              backupExportLauncher.launch("myeq-backup.json")
-            },
-            modifier = Modifier.fillMaxWidth().testTag("uninstall_keep_data_button"),
-          ) {
-            Text("Keep Data (Save Backup & Uninstall)")
-          }
-          OutlinedButton(
-            onClick = {
-              showUninstallModal = false
-              viewModel.launchSystemUninstall()
-            },
-            colors =
-              ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            modifier = Modifier.fillMaxWidth().testTag("uninstall_clear_data_button"),
-          ) {
-            Text("Uninstall & Delete App Data")
-          }
-          TextButton(
-            onClick = { showUninstallModal = false },
-            modifier = Modifier.align(Alignment.End),
-          ) {
-            Text("Cancel")
-          }
-        }
-      },
-    )
   }
 }
 

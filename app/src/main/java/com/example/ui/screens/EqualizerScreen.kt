@@ -311,7 +311,7 @@ fun EqualizerScreen(
               horizontalArrangement = Arrangement.SpaceBetween,
               verticalAlignment = Alignment.CenterVertically,
             ) {
-              Column {
+              Column(modifier = Modifier.weight(1f)) {
                 Text(
                   text = "5-Band Equalizer",
                   style = MaterialTheme.typography.titleLarge,
@@ -319,24 +319,34 @@ fun EqualizerScreen(
                 )
                 Text(
                   text =
-                    if (engine.masterEnabled) "Live audio processing active"
+                    if (engine.masterEnabled) engine.dspEngineLabel
                     else "Bypassed — turn ON to apply curve",
                   style = MaterialTheme.typography.bodyMedium,
                   color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
                 )
               }
 
-              TextButton(
-                onClick = { viewModel.resetToFlat() },
-                modifier = Modifier.testTag("reset_flat_button"),
-              ) {
-                Icon(
-                  imageVector = Icons.Rounded.Refresh,
-                  contentDescription = null,
-                  modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Flat")
+              Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                TextButton(
+                  onClick = { viewModel.resyncAudioEffects() },
+                  modifier = Modifier.testTag("resync_dsp_button"),
+                ) {
+                  Text("Re-sync")
+                }
+                TextButton(
+                  onClick = { viewModel.resetToFlat() },
+                  modifier = Modifier.testTag("reset_flat_button"),
+                ) {
+                  Icon(
+                    imageVector = Icons.Rounded.Refresh,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                  )
+                  Spacer(modifier = Modifier.width(4.dp))
+                  Text("Flat")
+                }
               }
             }
 

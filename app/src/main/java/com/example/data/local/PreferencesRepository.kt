@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.data.model.AccentPalette
 import com.example.data.model.ControlStyle
+import com.example.data.model.DspEngineMode
 import com.example.data.model.SurfaceStyle
 import com.example.data.model.ThemeMode
 import com.example.data.model.UserPreferences
@@ -39,6 +40,7 @@ class PreferencesRepository(private val context: Context) {
     val GITHUB_REPO_SLUG = stringPreferencesKey("github_repo_slug")
     val SKIPPED_UPDATE_VERSION = stringPreferencesKey("skipped_update_version")
     val MAX_BOOST_CEILING_MB = intPreferencesKey("max_boost_ceiling_mb")
+    val DSP_ENGINE_MODE = stringPreferencesKey("dsp_engine_mode")
   }
 
   val preferencesFlow: Flow<UserPreferences> =
@@ -119,6 +121,10 @@ class PreferencesRepository(private val context: Context) {
     context.myEqDataStore.edit { it[Keys.MAX_BOOST_CEILING_MB] = ceilingMb.coerceIn(600, 2000) }
   }
 
+  suspend fun setDspEngineMode(mode: DspEngineMode) {
+    context.myEqDataStore.edit { it[Keys.DSP_ENGINE_MODE] = mode.name }
+  }
+
   private fun Preferences.toUserPreferences(): UserPreferences {
     val bands =
       this[Keys.BANDS_MB]?.split(",")?.mapNotNull { it.trim().toIntOrNull() }?.takeIf {
@@ -144,6 +150,7 @@ class PreferencesRepository(private val context: Context) {
           ?: "https://github.com/brainiac-goat-dev49/MyEQ/releases/tag/latest",
       skippedUpdateVersion = this[Keys.SKIPPED_UPDATE_VERSION] ?: "",
       maxBoostCeilingMb = this[Keys.MAX_BOOST_CEILING_MB] ?: 1500,
+      dspEngineMode = enumOrDefault(this[Keys.DSP_ENGINE_MODE], DspEngineMode.AUTO),
     )
   }
 

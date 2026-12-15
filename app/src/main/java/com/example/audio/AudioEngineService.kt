@@ -26,14 +26,17 @@ class AudioEngineService : Service() {
       override fun onReceive(context: Context?, intent: Intent?) {
         if (intent == null) return
         val sessionId = intent.getIntExtra(AudioEffect.EXTRA_AUDIO_SESSION, 0)
+        val pkg = intent.getStringExtra(AudioEffect.EXTRA_PACKAGE_NAME).orEmpty()
         when (intent.action) {
           AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION -> {
             if (sessionId > 0) {
-              controller.attachAudioEffects(sessionId)
+              controller.onAudioSessionOpened(sessionId, pkg)
             }
           }
           AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION -> {
-            controller.attachAudioEffects(0)
+            if (sessionId > 0) {
+              controller.onAudioSessionClosed(sessionId)
+            }
           }
         }
       }

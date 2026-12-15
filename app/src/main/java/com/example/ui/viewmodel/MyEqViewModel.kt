@@ -13,6 +13,7 @@ import com.example.data.local.PresetEntity
 import com.example.data.model.AccentPalette
 import com.example.data.model.ConnectedAudioDevice
 import com.example.data.model.ControlStyle
+import com.example.data.model.DspEngineMode
 import com.example.data.model.EqPresetDocument
 import com.example.data.model.SurfaceStyle
 import com.example.data.model.ThemeMode
@@ -210,13 +211,10 @@ class MyEqViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
-  fun exportBackupToUri(uri: Uri, launchUninstallAfter: Boolean) {
+  fun exportBackupToUri(uri: Uri) {
     viewModelScope.launch {
       repository.exportBackupToUri(uri).fold(
-        onSuccess = {
-          showMessage("Backup saved safely")
-          if (launchUninstallAfter) launchSystemUninstall()
-        },
+        onSuccess = { showMessage("Backup saved safely") },
         onFailure = { showMessage("Backup failed: ${it.message}") },
       )
     }
@@ -233,13 +231,14 @@ class MyEqViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
-  fun launchSystemUninstall() {
-    val app = getApplication<Application>()
-    val intent =
-      Intent(Intent.ACTION_DELETE, Uri.parse("package:${app.packageName}")).apply {
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-      }
-    app.startActivity(intent)
+  fun setDspEngineMode(mode: DspEngineMode) {
+    controller.setDspEngineMode(mode)
+    showMessage("Switched DSP mode to ${mode.label}")
+  }
+
+  fun resyncAudioEffects() {
+    controller.resyncAudioEffects()
+    showMessage("Re-synced audio DSP: ${controller.state.value.dspEngineLabel}")
   }
 
   fun setAutostartEnabled(enabled: Boolean) {

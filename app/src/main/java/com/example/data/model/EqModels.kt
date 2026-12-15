@@ -28,6 +28,12 @@ enum class ControlStyle(val label: String) {
   SEGMENTED_BARS("Segmented Bars"),
 }
 
+enum class DspEngineMode(val label: String) {
+  AUTO("Auto (Smart DSP)"),
+  GLOBAL_MIX("Global Mix (Session 0)"),
+  LEGACY_AUDIOFX("Legacy AudioFX"),
+}
+
 enum class AudioDeviceCategory(val label: String) {
   SPEAKER("Built-in Speaker"),
   WIRED_HEADSET("Wired Headphones"),
@@ -114,4 +120,5 @@ data class UserPreferences(
   val githubRepoSlug: String = "https://github.com/brainiac-goat-dev49/MyEQ/releases/tag/latest",
   val skippedUpdateVersion: String = "",
   val maxBoostCeilingMb: Int = 1500,
+  val dspEngineMode: DspEngineMode = DspEngineMode.AUTO,
 )

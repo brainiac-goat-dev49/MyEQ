@@ -22,7 +22,7 @@
   - **Quick Settings Tile**: Toggle MyEQ directly from the Android notification shade; shows active preset and boost percentage.
   - **Home Screen Widget**: View connected device, active preset, and boost level, and toggle power, cycle presets, or toggle boost in one tap.
   - **Persistent Notification Controls**: Compact media-style notification with Bypass/Turn On, Next Preset, and +Boost actions.
-- **Backup, Restore & Safe Uninstall**: Export all custom presets, headphone device rules, and theme preferences into a portable `myeq-backup.json` bundle, including a guided **"Keep Data"** backup option before uninstalling.
+- **Backup & Restore**: Export all custom presets, headphone device rules, and theme preferences into a portable `myeq-backup.json` bundle and restore them anytime.
 - **In-App GitHub Releases Updater**: Checks `brainiac-goat-dev49/MyEQ` GitHub Releases (`latest` tag), matches version metadata against the installed build, displays release notes, and downloads/installs `MyEQ.apk` directly inside the app.
 
 ---
@@ -83,7 +83,7 @@ MyEQ does **not** request storage media permissions (`READ_EXTERNAL_STORAGE` / `
 - **Language**: Kotlin
 - **UI & Design**: Jetpack Compose, Material Design 3, adaptive `NavigationBar` / `NavigationRail`, custom Compose `Canvas` spline & rotary arc dials
 - **Typography**: Space Grotesk, Plus Jakarta Sans, JetBrains Mono (bundled `.ttf` fonts)
-- **Audio DSP**: Android `android.media.audiofx` (`Equalizer`, `BassBoost`, `Virtualizer`, `LoudnessEnhancer`) & `AudioManager.AudioDeviceCallback`
+- **Audio DSP**: Android `DynamicsProcessing` (API 28+, 5-band Pre-EQ + Bass shelf + Input Gain + Limiter), `Equalizer`, `BassBoost`, `Virtualizer`, `LoudnessEnhancer`, `AudioPlaybackCallback`, & `AudioDeviceCallback`
 - **Architecture & Concurrency**: MVVM, Kotlin Coroutines & `StateFlow`
 - **Local Data**: Room (`PresetEntity`, `DeviceRuleEntity`), Jetpack DataStore Preferences, Storage Access Framework
 - **Networking & JSON**: Retrofit 2, OkHttp, Moshi (KSP codegen)
@@ -136,5 +136,5 @@ Every push to `main` or `master` (or manual `workflow_dispatch`) runs `.github/w
 ## Who Built It
 
 - **Developer**: [Brainiac-Goat-Dev](https://brainiac-goat-dev.vercel.app)
-- **Brand**: Plug-and-Play (`com.myeq.pap.rbybgl`)
+- **Brand**: Plug-and-Play (`com.myeq.pap`)
 - **Source & Releases**: [github.com/brainiac-goat-dev49/MyEQ](https://github.com/brainiac-goat-dev49/MyEQ)
