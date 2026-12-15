@@ -1,0 +1,8 @@
+{
+  "name": "MyEQ",
+  "description": "Modern Android 5-band equalizer, bass booster, virtualizer, and volume booster with .eq preset import/export, instant Bluetooth headphone auto-matching, customizable themes, Quick Settings tile, widget, and GitHub release updates.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

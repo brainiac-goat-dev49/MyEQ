@@ -1,0 +1,147 @@
+name: Build MyEQ APK
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: Ensure Gradle Wrapper
+        run: |
+          if [ ! -f ./gradlew ]; then
+            gradle wrapper
+          fi
+          chmod +x gradlew
+
+      - name: Restore Permanent Keystore
+        run: |
+          if [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+          else
+            echo "Error: debug.keystore.base64 not found."
+            exit 1
+          fi
+          mkdir -p ~/.android
+          cp debug.keystore ~/.android/debug.keystore
+
+      - name: Setup Environment Variables
+        run: |
+          if [ ! -f .env ] && [ -f .env.example ]; then
+            cp .env.example .env
+          fi
+
+      - name: Build Debug APK
+        id: build_apk
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.0.${{ github.run_number }}
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Prepare APK Asset
+        run: |
+          mkdir -p release-assets
+          APK_FILE=$(find app/build/outputs/apk/debug/ -name "*.apk" | head -n 1)
+          if [ -n "$APK_FILE" ]; then
+            cp "$APK_FILE" release-assets/MyEQ.apk
+            echo "Successfully prepared MyEQ.apk from $APK_FILE"
+          else
+            echo "Error: No APK found in app/build/outputs/apk/debug/"
+            exit 1
+          fi
+
+      - name: Generate User-Friendly Release Notes
+        run: |
+          python3 - << 'PY'
+          import os, re, subprocess
+
+          run_num = os.environ.get("GITHUB_RUN_NUMBER", "1")
+          ver = f"1.0.{run_num}"
+
+          try:
+            raw_log = subprocess.check_output(
+              ["git", "log", "-n", "12", "--no-merges", "--pretty=format:%s"],
+              text=True
+            )
+          except Exception:
+            raw_log = ""
+
+          bullets = []
+          seen = set()
+          for line in raw_log.splitlines():
+            s = line.strip()
+            if not s:
+              continue
+            low = s.lower()
+            if any(skip in low for skip in ("merge ", "wip", "bump version", "update readme", "[skip ci]")):
+              continue
+            s = re.sub(r"^(?:feat|fix|perf|refactor|ui|chore|style|build|ci|docs)(?:\([^)]*\))?:\s*", "", s, flags=re.I).strip()
+            s = re.sub(r"\s+", " ", s)
+            if len(s) < 6:
+              continue
+            s = s[0].upper() + s[1:]
+            if not s.endswith((".", "!")):
+              s += "."
+            key = s.lower()
+            if key in seen:
+              continue
+            seen.add(key)
+            bullets.append(f"• {s}")
+            if len(bullets) >= 6:
+              break
+
+          if not bullets:
+            bullets = [
+              "• Audio engine stability improvements and smoother equalizer response.",
+              "• Updated preset management, device matching, and quick controls."
+            ]
+
+          body = (
+            f"<!-- MYEQ_META:version={ver};versionCode={run_num} -->\n"
+            f"What's New in MyEQ v{ver} (Build {run_num}):\n\n"
+            + "\n".join(bullets)
+            + "\n"
+          )
+          with open("release-assets/release-notes.md", "w", encoding="utf-8") as f:
+            f.write(body)
+          print(body)
+          PY
+
+      - name: Publish Direct APK to GitHub Release
+        uses: softprops/action-gh-release@v2
+        if: always() && steps.build_apk.outcome == 'success'
+        with:
+          tag_name: latest
+          name: "MyEQ v1.0.${{ github.run_number }} (Build #${{ github.run_number }})"
+          body_path: release-assets/release-notes.md
+          prerelease: false
+          make_latest: true
+          files: release-assets/MyEQ.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload APK Artifact (Optional Fallback)
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: MyEQ
+          path: release-assets/MyEQ.apk
+          retention-days: 1
